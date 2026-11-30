@@ -12,7 +12,8 @@ from modules.certs.crypto import (
     crypto_tls_cert_signing_request,
     generate_key,
 )
-from modules.certs.kms import kms_generate_key_pair, kms_get_kms_key_id
+from modules.certs.kms import kms_generate_key_pair
+from modules.aws.kms import get_kms_details
 from modules.aws.lambdas import get_lambda_client, get_lambda_name, select_ca_project
 
 # identify home directory and create certs subdirectory if needed
@@ -100,7 +101,6 @@ def main():  # pylint:disable=too-many-locals,too-many-statements
     output_path_cert_pem = f"{base_path}/ca-bundle.pem"
     output_path_cert_crt = f"{base_path}/client-cert.crt"
     output_path_cert_combined = f"{base_path}/ca-cert-key-bundle.pem"
-    key_alias = "serverless-tls-keygen-dev"
 
     if args["keyalgo"].startswith("ml-dsa"):
         # ML-DSA key pairs are generated locally: AWS KMS GenerateDataKeyPair
@@ -108,12 +108,14 @@ def main():  # pylint:disable=too-many-locals,too-many-statements
         print(f'generating {args["keyalgo"]} key pair locally')
         private_key = generate_key(args["keyalgo"])
     else:
-        # create key pair using symmetric KMS key to provide entropy
-        key_id = kms_get_kms_key_id(key_alias, session=session)
-        if isinstance(key_id, dict):
-            print(f'Error: {key_id["error"]}')
+        # create key pair using symmetric KMS key of the selected CA project to provide entropy
+        try:
+            key_alias, key_arn = get_kms_details("-tls-keygen", session=session)
+        except Exception as e:  # pylint:disable=broad-exception-caught
+            print(f"Error: Failed to get KMS key for key pair generation. {e}")
             sys.exit(1)
-        kms_response = kms_generate_key_pair(key_id, session=session)
+        print(f"generating key pair using KMS key {key_alias}")
+        kms_response = kms_generate_key_pair(key_arn, session=session)
         private_key = load_der_private_key(kms_response["PrivateKeyPlaintext"], None)
 
     # create CSR
