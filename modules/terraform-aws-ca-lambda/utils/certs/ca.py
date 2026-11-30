@@ -18,6 +18,12 @@ from .crypto import (
 )
 from .types import Subject
 
+# CRL Distribution Point (CDP) protocols supported, mapped to URL scheme
+CDP_PROTOCOL_SCHEMES = {"HTTP": "http", "HTTPS": "https"}
+
+# default CDP protocols, consistent with Terraform variable cdp_protocols
+DEFAULT_CDP_PROTOCOLS = ("HTTP", "HTTPS")
+
 
 def ca_name(project, env_name, hierarchy):
     prod_envs_str = environ.get("PROD_ENVIRONMENTS")
@@ -40,6 +46,51 @@ def ca_construct_subject_name(ca_info, ca_hierarchy_type="root"):
     return subject.x509_name()
 
 
+def ca_cdp_protocols():
+    """Returns CRL Distribution Point protocols from the CDP_PROTOCOLS environment variable,
+    a JSON list such as ["HTTP", "HTTPS"], defaulting to DEFAULT_CDP_PROTOCOLS if not set.
+    Returns an empty list, i.e. no CDP, unless public CRL is enabled"""
+    if environ.get("PUBLIC_CRL") != "enabled":
+        return []
+
+    cdp_protocols_str = environ.get("CDP_PROTOCOLS")
+    if cdp_protocols_str is None:
+        return list(DEFAULT_CDP_PROTOCOLS)
+
+    return loads(cdp_protocols_str)
+
+
+def ca_crl_distribution_points(domain, crl_name, cdp_protocols):
+    """Returns CRL Distribution Points extension with a URL for each protocol in cdp_protocols,
+    or None if cdp_protocols is empty. URLs are included in a single distribution point as,
+    per RFC 5280, each is an alternative mechanism to obtain the same CRL"""
+    urls = []
+    for protocol in cdp_protocols:
+        scheme = CDP_PROTOCOL_SCHEMES.get(protocol.upper())
+        if scheme is None:
+            raise ValueError(
+                f"Unsupported CRL Distribution Point protocol {protocol}, must be one of "
+                f"{', '.join(CDP_PROTOCOL_SCHEMES)}"
+            )
+        url = f"{scheme}://{domain}/{crl_name}.crl"
+        if url not in urls:
+            urls.append(url)
+
+    if not urls:
+        return None
+
+    return x509.CRLDistributionPoints(
+        [
+            x509.DistributionPoint(
+                [UniformResourceIdentifier(url) for url in urls],
+                relative_name=None,
+                reasons=None,
+                crl_issuer=None,
+            )
+        ]
+    )
+
+
 def tls_cert_construct_subject_name(csr_cert, cert_request_info):
     """Constructs subject name for end entity certificate"""
     # subject values from CSR
@@ -59,7 +110,7 @@ def tls_cert_construct_subject_name(csr_cert, cert_request_info):
     return subject.x509_name()
 
 
-# pylint:disable=too-many-arguments,too-many-positional-arguments
+# pylint:disable=too-many-arguments,too-many-positional-arguments,too-many-locals
 def ca_kms_sign_ca_certificate_request(
     project,
     env_name,
@@ -70,6 +121,7 @@ def ca_kms_sign_ca_certificate_request(
     enable_public_crl,
     issuing_ca_info,
     kms_key_spec="RSA_2048",
+    cdp_protocols=DEFAULT_CDP_PROTOCOLS,
 ):
     """Sign CA certificate signing request using private key in AWS KMS"""
 
@@ -77,13 +129,6 @@ def ca_kms_sign_ca_certificate_request(
     path_length_constraint = issuing_ca_info.get("pathLengthConstraint")
     lifetime = issuing_ca_info.get("lifetime") or 3650
     subject = ca_construct_subject_name(issuing_ca_info, "issuing")
-
-    crl_dp = x509.DistributionPoint(
-        [UniformResourceIdentifier(f"http://{domain}/{ca_name(project, env_name, 'root')}.crl")],
-        relative_name=None,
-        reasons=None,
-        crl_issuer=None,
-    )
 
     aia = x509.AuthorityInformationAccess(
         [
@@ -128,7 +173,9 @@ def ca_kms_sign_ca_certificate_request(
     )
 
     if enable_public_crl:
-        cert = cert.add_extension(x509.CRLDistributionPoints([crl_dp]), critical=False)
+        cdp = ca_crl_distribution_points(domain, ca_name(project, env_name, "root"), cdp_protocols)
+        if cdp is not None:
+            cert = cert.add_extension(cdp, critical=False)
         cert = cert.add_extension(aia, critical=False)
 
     cert = cert.sign(
@@ -243,6 +290,7 @@ def ca_kms_sign_tls_certificate_request(
     kms_key_id,
     enable_public_crl,
     kms_key_spec="RSA_2048",
+    cdp_protocols=DEFAULT_CDP_PROTOCOLS,
 ):
     csr_cert = cert_request_info["CsrCert"]
     x509_dns_names = cert_request_info["x509Sans"]
@@ -263,13 +311,10 @@ def ca_kms_sign_tls_certificate_request(
 
     if enable_public_crl:
 
-        # construct CRL distribution point
-        crl_dp = x509.DistributionPoint(
-            [UniformResourceIdentifier(f"http://{domain}/{ca_name(project, env_name, 'issuing')}.crl")],
-            relative_name=None,
-            reasons=None,
-            crl_issuer=None,
-        )
+        # construct CRL distribution points, if any CDP protocols configured
+        cdp = ca_crl_distribution_points(domain, ca_name(project, env_name, "issuing"), cdp_protocols)
+        if cdp is not None:
+            cert = cert.add_extension(cdp, critical=False)
 
         # construct Authority Information Access
         aia = x509.AuthorityInformationAccess(
@@ -280,7 +325,6 @@ def ca_kms_sign_tls_certificate_request(
                 )
             ]
         )
-        cert = cert.add_extension(x509.CRLDistributionPoints([crl_dp]), critical=False)
         cert = cert.add_extension(aia, critical=False)
 
     cert = cert.sign(

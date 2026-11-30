@@ -7,7 +7,7 @@ from utils.certs.crypto import (
     crypto_cert_info,
     crypto_create_ca_bundle,
 )
-from utils.certs.ca import ca_kms_sign_ca_certificate_request, ca_name, ca_bundle_name
+from utils.certs.ca import ca_kms_sign_ca_certificate_request, ca_name, ca_bundle_name, ca_cdp_protocols
 from utils.certs.db import db_ca_cert_issued, db_list_certificates
 from utils.certs.s3 import s3_upload
 from cryptography.x509 import load_pem_x509_certificate, load_pem_x509_csr
@@ -26,6 +26,9 @@ def lambda_handler(event, context):  # pylint:disable=unused-argument,too-many-l
     enable_public_crl = False
     if public_crl == "enabled":
         enable_public_crl = True
+
+    # CRL Distribution Point protocols, empty if public CRL not enabled
+    cdp_protocols = ca_cdp_protocols()
 
     issuing_ca_info = json.loads(os.environ["ISSUING_CA_INFO"])
 
@@ -73,6 +76,7 @@ def lambda_handler(event, context):  # pylint:disable=unused-argument,too-many-l
         enable_public_crl,
         issuing_ca_info,
         kms_describe_key(root_ca_kms_key_id)["KeySpec"],
+        cdp_protocols,
     )
     base64_certificate = base64.b64encode(pem_certificate)
 

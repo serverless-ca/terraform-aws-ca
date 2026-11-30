@@ -19,6 +19,21 @@ Applying Terraform will result in:
 * CRL Distribution Point (CDP) extension added to certificates
 * Authority Information Access (AIA) extension added to certificates
 
+## CRL Distribution Point protocols
+When `public_crl` is `true`, the Terraform variable `cdp_protocols` controls the URLs included in the CRL Distribution Point (CDP) extension of the Issuing CA certificate (pointing to the Root CA CRL) and of end entity certificates (pointing to the Issuing CA CRL):
+
+| `cdp_protocols`               | CDP extension                                         |
+|-------------------------------|-------------------------------------------------------|
+| `["HTTP", "HTTPS"]` (default) | `http://` and `https://` URLs, in the order specified |
+| `["HTTP"]`                    | `http://` URL only                                    |
+| `["HTTPS"]`                   | `https://` URL only                                   |
+| `[]`                          | no CDP extension                                      |
+
+* `cdp_protocols` is ignored if `public_crl` is `false`, in which case no CDP extension is added
+* URLs are added as alternative names in a single distribution point, so a client can retrieve the same CRL using either protocol
+* CRLs are always published and available over both HTTP and HTTPS, `cdp_protocols` only affects certificate contents
+* changes apply to certificates issued after `terraform apply`. The Root CA is self-signed and has no CDP extension. An existing Issuing CA certificate is not reissued, so it keeps its CDP until the Issuing CA is recreated
+
 ## CRL file formats
 CRLs are published as:
 * DER file format with `.crl` extension

@@ -8,6 +8,12 @@ variable "enable_subscription_filters" {
   default     = false
 }
 
+variable "cdp_protocols" {
+  description = "Protocols for CRL Distribution Point (CDP) URLs in issued certificates, any combination of HTTP and HTTPS. Ignored unless public_crl is true"
+  type        = list(string)
+  default     = ["HTTP", "HTTPS"]
+}
+
 variable "custom_extension_allowlist" {
   description = "List of X.509 extension OIDs callers may include via the 'extensions' request field. Empty by default, which disables the feature."
   type        = list(string)
