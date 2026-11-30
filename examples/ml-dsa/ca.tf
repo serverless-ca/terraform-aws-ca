@@ -26,13 +26,10 @@ module "certificate_authority" {
   issuing_ca_key_spec = "ML_DSA_44"
 
   public_crl      = true
+  cdp_protocols   = ["HTTPS"]
   cert_info_files = ["tls", "revoked", "revoked-root-ca"]
   slack_channels  = ["devsecops"]
   xray_enabled    = false
-
-  # CRL Distribution Point (CDP) published with HTTPS URL only, rather than the default of
-  # both HTTP and HTTPS. Use [] to omit the CDP extension from issued certificates
-  cdp_protocols = ["HTTPS"]
 
   # share the rsa-public-crl deployment's Slack OAuth token secret, named
   # <project>-slack-token-<env>, so the token is only uploaded once for the account. No
