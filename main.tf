@@ -239,6 +239,7 @@ module "create_rsa_root_ca_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   sns_topic_arn                   = module.sns_ca_notifications.sns_topic_arn
   xray_enabled                    = var.xray_enabled
   tags                            = merge(var.tags, var.additional_lambda_tags)
@@ -264,6 +265,7 @@ module "create_rsa_issuing_ca_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   sns_topic_arn                   = module.sns_ca_notifications.sns_topic_arn
   xray_enabled                    = var.xray_enabled
   tags                            = merge(var.tags, var.additional_lambda_tags)
@@ -291,6 +293,7 @@ module "rsa_root_ca_crl_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   sns_topic_arn                   = module.sns_ca_notifications.sns_topic_arn
   xray_enabled                    = var.xray_enabled
   tags                            = merge(var.tags, var.additional_lambda_tags)
@@ -318,6 +321,7 @@ module "rsa_issuing_ca_crl_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   sns_topic_arn                   = module.sns_ca_notifications.sns_topic_arn
   xray_enabled                    = var.xray_enabled
   tags                            = merge(var.tags, var.additional_lambda_tags)
@@ -343,6 +347,7 @@ module "rsa_tls_cert_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   max_cert_lifetime               = var.max_cert_lifetime
   custom_extension_allowlist      = var.custom_extension_allowlist
   allowed_invocation_principals   = var.aws_principals
@@ -372,6 +377,7 @@ module "expiry_lambda" {
   domain                          = var.hosted_zone_domain
   runtime                         = local.runtime
   public_crl                      = var.public_crl
+  cdp_protocols                   = var.cdp_protocols
   sns_topic_arn                   = module.sns_ca_notifications.sns_topic_arn
   xray_enabled                    = var.xray_enabled
   tags                            = merge(var.tags, var.additional_lambda_tags)

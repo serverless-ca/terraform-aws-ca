@@ -7,7 +7,7 @@ If you choose to publish CRLs and CA certificates:
 * Domain name is that of the hosted zone in your CA AWS account
 * CA certificates are made available via CloudFront
 * Authority Information Access (AIA) extension added to issued certificates with CA certificate location
-* CRL Distribution Point (CDP) extension added to issued certificates with CRL location
+* CRL Distribution Point (CDP) extension added to issued certificates with CRL location, using HTTP and / or HTTPS as set by the `cdp_protocols` Terraform variable
 * CRLs are published to CloudFront
 * For details on how to revoke a certificate, see [Revocation](revocation.md)
 * File names are constructed using the `project_name` and `environment` Terraform variables

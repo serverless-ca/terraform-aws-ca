@@ -88,6 +88,7 @@ pip install -r requirements-dev.txt
 ```bash
 export AWS_DEFAULT_REGION="eu-west-2"
 export AWS_REGION="eu-west-2"
+export CDP_PROTOCOLS='["HTTP", "HTTPS"]'
 export DOMAIN="ca.example.com"
 export ENVIRONMENT_NAME="dev"
 export EXTERNAL_S3_BUCKET="my-company-serverless-ca-external-dev"
@@ -118,6 +119,7 @@ lambda_handler({},{})
 ```bash
 export AWS_DEFAULT_REGION="eu-west-2"
 export AWS_REGION="eu-west-2"
+export CDP_PROTOCOLS='["HTTP", "HTTPS"]'
 export DOMAIN="ca.example.com"
 export ENVIRONMENT_NAME="dev"
 export EXTERNAL_S3_BUCKET="my-company-serverless-ca-external-dev"

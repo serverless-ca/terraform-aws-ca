@@ -16,7 +16,7 @@ Yes, this is the default setting.
 ### I'd like to make the CRL publicly available, can I do this?
 Yes, this can be done by setting the `public_crl` variable to `true` in the Terraform configuration, and providing a value for the `hosted_zone_name` and `hosted_zone_id` variables.
 This will result in a CloudFront distribution, Route53 record and AWS Certificate Manager (ACM) certificate being created.
-It will also result in a CRL Distribution Point (CDP) extension being added to the CA certificate and issued certificates.
+It will also result in a CRL Distribution Point (CDP) extension being added to the CA certificate and issued certificates. By default the CDP includes both HTTP and HTTPS URLs, which can be changed using the `cdp_protocols` variable, see [Revocation](revocation.md#crl-distribution-point-protocols).
 
 ### Can CA certificates be made publicly available?
 Yes, CA certificates are made publicly available if the `public_crl` variable is set to `true` in the Terraform configuration and a value for the `hosted_zone_name` variable included.

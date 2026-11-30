@@ -1,0 +1,21 @@
+# Prospector configuration, used by `prospector` run from the repository root
+# (see .github/workflows/python.yml). Analysis settings are left at prospector defaults;
+# this only excludes paths that aren't project source, such as virtual environments and
+# Lambda build output containing vendored third-party packages, which otherwise make a
+# local run crawl the whole tree.
+
+ignore-paths:
+  - .cache
+  - .git
+  - .idea
+  - .pytest_cache
+  - .terraform
+  - .venv
+  - .vscode
+  - modules/terraform-aws-ca-lambda/build
+  - renovate-logs
+  - venv
+
+ignore-patterns:
+  - (^|/)\.?venv[^/]*(/|$)
+  - (^|/)site-packages(/|$)

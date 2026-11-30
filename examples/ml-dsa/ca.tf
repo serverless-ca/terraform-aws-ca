@@ -26,6 +26,7 @@ module "certificate_authority" {
   issuing_ca_key_spec = "ML_DSA_44"
 
   public_crl      = true
+  cdp_protocols   = ["HTTPS"]
   cert_info_files = ["tls", "revoked", "revoked-root-ca"]
   slack_channels  = ["devsecops"]
   xray_enabled    = false

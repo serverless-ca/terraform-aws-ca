@@ -3,6 +3,7 @@ locals {
   public_crl = var.public_crl ? "enabled" : "disabled"
 
   ca_variables = {
+    CDP_PROTOCOLS              = jsonencode(var.public_crl ? var.cdp_protocols : [])
     CUSTOM_EXTENSION_ALLOWLIST = jsonencode(var.custom_extension_allowlist)
     DOMAIN                     = var.domain
     ENVIRONMENT_NAME           = var.env

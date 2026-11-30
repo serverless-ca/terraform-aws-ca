@@ -15,6 +15,7 @@ from utils.certs.types import (
 )
 from utils.certs.ca import (
     ca_name,
+    ca_cdp_protocols,
     ca_kms_sign_tls_certificate_request,
 )
 from utils.certs.db import (
@@ -76,7 +77,9 @@ class CaChainResponse:
 
 
 # pylint:disable=too-many-arguments,too-many-positional-arguments
-def sign_tls_certificate(project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl):
+def sign_tls_certificate(
+    project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl, cdp_protocols
+):
     # get CA cert from DynamoDB
     ca_cert_bytes_b64 = db_list_certificates(project, env_name, ca_name)[0]["Certificate"]["B"]
     ca_cert_bytes = base64.b64decode(ca_cert_bytes_b64)
@@ -99,6 +102,7 @@ def sign_tls_certificate(project, env_name, csr, ca_name, csr_info, domain, max_
         issuing_ca_kms_key_id,
         enable_public_crl,
         kms_describe_key(issuing_ca_kms_key_id)["KeySpec"],
+        cdp_protocols,
     )
 
 
@@ -120,11 +124,11 @@ def select_csr_crypto(ca_slug):
     return "RSA_2048", "RSASSA_PKCS1_V1_5_SHA_256"
 
 
-# pylint:disable=too-many-arguments
-def sign_csr(project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl):
+# pylint:disable=too-many-arguments,too-many-positional-arguments
+def sign_csr(project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl, cdp_protocols):
     # sign certificate
     pem_certificate = sign_tls_certificate(
-        project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl
+        project, env_name, csr, ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl, cdp_protocols
     )
 
     # get details to upload to DynamoDB
@@ -337,6 +341,9 @@ def lambda_handler(event, context):  # pylint:disable=unused-argument,too-many-l
     if public_crl == "enabled":
         enable_public_crl = True
 
+    # CRL Distribution Point protocols, empty if public CRL not enabled
+    cdp_protocols = ca_cdp_protocols()
+
     # get Issuing CA name
     issuing_ca_name = ca_name(project, env_name, "issuing")
     root_ca_name = ca_name(project, env_name, "root")
@@ -389,7 +396,15 @@ def lambda_handler(event, context):  # pylint:disable=unused-argument,too-many-l
         return {"error": str(error)}
 
     base64_certificate, cert_info = sign_csr(
-        project, env_name, csr, issuing_ca_name, csr_info, domain, max_cert_lifetime, enable_public_crl
+        project,
+        env_name,
+        csr,
+        issuing_ca_name,
+        csr_info,
+        domain,
+        max_cert_lifetime,
+        enable_public_crl,
+        cdp_protocols,
     )
 
     # determine certificate subject and whether issued via GitOps

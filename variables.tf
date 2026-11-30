@@ -34,6 +34,17 @@ variable "bucket_prefix" {
   default     = ""
 }
 
+variable "cdp_protocols" {
+  type        = list(string)
+  description = "Protocols for CRL Distribution Point (CDP) URLs in issued certificates, any combination of HTTP and HTTPS. Empty list for no CDP. Ignored unless public_crl is true"
+  default     = ["HTTP", "HTTPS"]
+
+  validation {
+    condition     = alltrue([for protocol in var.cdp_protocols : contains(["HTTP", "HTTPS"], protocol)]) && length(distinct(var.cdp_protocols)) == length(var.cdp_protocols)
+    error_message = "cdp_protocols must be a list of distinct values, each either HTTP or HTTPS, e.g. [\"HTTP\", \"HTTPS\"], [\"HTTPS\"] or []."
+  }
+}
+
 variable "cert_info_files" {
   type        = list(string)
   description = "List of file names to be uploaded to internal S3 bucket for processing"
