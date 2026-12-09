@@ -1,7 +1,7 @@
 import boto3
 
 
-def kms_generate_key_pair(key_id, key_pair_spec="ECC_NIST_P256"):
+def kms_generate_key_pair(key_id, key_pair_spec="ECC_NIST_P384"):
     client = boto3.client(service_name="kms")
 
     return client.generate_data_key_pair(

@@ -9,7 +9,7 @@ import base64
 
 
 def _generate_test_key():
-    return ec.generate_private_key(ec.SECP256R1())
+    return ec.generate_private_key(ec.SECP384R1())
 
 
 def _generate_test_cert(private_key, common_name="test.example.com", not_valid_before=None, x509_subject=None):
@@ -27,7 +27,7 @@ def _generate_test_cert(private_key, common_name="test.example.com", not_valid_b
         .serial_number(x509.random_serial_number())
         .not_valid_before(not_valid_before)
         .not_valid_after(not_valid_before + timedelta(days=31))
-        .sign(private_key, hashes.SHA256())
+        .sign(private_key, hashes.SHA384())
     )
 
 

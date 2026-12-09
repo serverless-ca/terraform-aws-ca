@@ -216,14 +216,14 @@ def test_ca_chain_response_serialise_as_dict():
 
 def _generate_csr(common_name, organization=None):
     """Helper to generate a CSR with a given subject"""
-    private_key = ec.generate_private_key(ec.SECP256R1())
+    private_key = ec.generate_private_key(ec.SECP384R1())
     subject_attrs = [crypto_x509.NameAttribute(NameOID.COMMON_NAME, common_name)]
     if organization:
         subject_attrs.append(crypto_x509.NameAttribute(NameOID.ORGANIZATION_NAME, organization))
     csr = (
         crypto_x509.CertificateSigningRequestBuilder()
         .subject_name(crypto_x509.Name(subject_attrs))
-        .sign(private_key, hashes.SHA256())
+        .sign(private_key, hashes.SHA384())
     )
     return csr
 

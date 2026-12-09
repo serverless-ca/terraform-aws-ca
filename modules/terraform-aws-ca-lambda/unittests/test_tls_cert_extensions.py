@@ -23,16 +23,16 @@ requires_ml_dsa = pytest.mark.skipif(not ML_DSA_SUPPORTED, reason="ML-DSA not su
 
 
 def _build_csr(common_name="leaf.example.com"):
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     return (
         x509.CertificateSigningRequestBuilder()
         .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)]))
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
 
 
 def _build_ca_cert():
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test Issuing CA")])
     cert = (
         x509.CertificateBuilder()
@@ -42,7 +42,7 @@ def _build_ca_cert():
         .serial_number(x509.random_serial_number())
         .not_valid_before(datetime.now(timezone.utc))
         .not_valid_after(datetime.now(timezone.utc) + timedelta(days=365))
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
     return cert, key
 
@@ -53,7 +53,7 @@ def _issue_leaf():
     ca_cert, ca_key = _build_ca_cert()
     cert_request_info = {"Purposes": ["client_auth"], "Extensions": []}
     builder = ca_build_cert(csr, ca_cert, lifetime=30, delta=timedelta(minutes=5), cert_request_info=cert_request_info)
-    return builder.sign(ca_key, hashes.SHA256()), ca_cert
+    return builder.sign(ca_key, hashes.SHA384()), ca_cert
 
 
 def test_leaf_includes_subject_key_identifier():
@@ -98,7 +98,7 @@ def test_leaf_key_usage_ml_dsa_key_omits_key_encipherment():
     ca_cert, ca_key = _build_ca_cert()
     cert_request_info = {"Purposes": ["client_auth"], "Extensions": []}
     builder = ca_build_cert(csr, ca_cert, lifetime=30, delta=timedelta(minutes=5), cert_request_info=cert_request_info)
-    cert = builder.sign(ca_key, hashes.SHA256())
+    cert = builder.sign(ca_key, hashes.SHA384())
 
     key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
     assert key_usage.digital_signature is True

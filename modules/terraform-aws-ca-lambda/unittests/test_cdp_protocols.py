@@ -44,7 +44,7 @@ def _clean_env(monkeypatch):
 @pytest.fixture
 def signing_key(monkeypatch):
     """Replace the KMS-backed private key class with a local key, so certificates can be signed offline"""
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     monkeypatch.setattr(ca_module, "crypto_select_class", lambda kms_key_spec: lambda kms_key_id, hash_alg: key)
     return key
 
@@ -62,7 +62,7 @@ def _ca_cert(key, common_name):
         .serial_number(x509.random_serial_number())
         .not_valid_before(datetime.now(timezone.utc))
         .not_valid_after(datetime.now(timezone.utc) + timedelta(days=365))
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
 
 
@@ -70,7 +70,7 @@ def _csr(common_name):
     return (
         x509.CertificateSigningRequestBuilder()
         .subject_name(_name(common_name))
-        .sign(ec.generate_private_key(ec.SECP256R1()), hashes.SHA256())
+        .sign(ec.generate_private_key(ec.SECP384R1()), hashes.SHA384())
     )
 
 
@@ -110,7 +110,7 @@ def _sign_issuing_ca(enable_public_crl, cdp_protocols, signing_key):
         "kms-key-id",
         enable_public_crl,
         {"commonName": "Test Issuing CA", "pathLengthConstraint": 0},
-        "ECC_NIST_P256",
+        "ECC_NIST_P384",
         cdp_protocols,
     )
     return x509.load_pem_x509_certificate(pem)
@@ -134,7 +134,7 @@ def _sign_leaf(enable_public_crl, cdp_protocols, signing_key):
         _ca_cert(signing_key, "Test Issuing CA"),
         "kms-key-id",
         enable_public_crl,
-        "ECC_NIST_P256",
+        "ECC_NIST_P384",
         cdp_protocols,
     )
     return x509.load_pem_x509_certificate(pem)
@@ -259,7 +259,7 @@ def test_cdp_defaults_to_http_and_https(signing_key):
         "kms-key-id",
         True,
         {"commonName": "Test Issuing CA"},
-        "ECC_NIST_P256",
+        "ECC_NIST_P384",
     )
 
     assert _cdp_urls(x509.load_pem_x509_certificate(pem)) == [ROOT_CRL_HTTP, ROOT_CRL_HTTPS]
@@ -284,7 +284,7 @@ def test_cdp_uses_production_ca_name(signing_key, monkeypatch):
         _ca_cert(signing_key, "Test Issuing CA"),
         "kms-key-id",
         True,
-        "ECC_NIST_P256",
+        "ECC_NIST_P384",
         ["HTTPS"],
     )
 

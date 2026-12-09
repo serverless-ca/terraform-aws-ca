@@ -17,7 +17,7 @@ dir_path = os.path.dirname(os.path.realpath(__file__))
 default_vardir = f"{dir_path}/variables"
 default_varfile = "client.json"
 default_base_path = f"{homedir}/ca/certificates"
-default_key_pair_spec = "ECC_NIST_P256"
+default_key_pair_spec = "ECC_NIST_P384"
 
 
 def parse_variables(input_file):

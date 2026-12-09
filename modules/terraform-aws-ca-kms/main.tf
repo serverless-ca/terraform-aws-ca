@@ -8,6 +8,14 @@ resource "aws_kms_key" "encryption" {
   })
   customer_master_key_spec = var.customer_master_key_spec
   key_usage                = var.key_usage
+
+  lifecycle {
+    # changing the key spec forces replacement of the KMS key, which for a CA would leave
+    # the existing CA certificate without its private key. An existing key therefore keeps
+    # its key spec when the variable or its default changes. To change the key spec of a
+    # CA, delete the DynamoDB item for the CA and replace the KMS key, see FAQ
+    ignore_changes = [customer_master_key_spec]
+  }
 }
 
 resource "aws_kms_alias" "encryption" {

@@ -82,7 +82,7 @@ environments).
   and CSR with the [client utilities](client-certificates.md)
   (`generate_key("ml-dsa-44")`) or OpenSSL 3.5+
 * No-CSR ([GitOps](automation.md)) flow: AWS KMS `GenerateDataKeyPair` doesn't yet
-  support ML-DSA, so subject key pairs remain classical (`ECC_NIST_P256`) under the
+  support ML-DSA, so subject key pairs remain classical (`ECC_NIST_P384`) under the
   post-quantum chain - chain signatures are still quantum-safe
 
 A fully post-quantum issuing CA certificate is roughly 5-6 KB, an end-entity

@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
@@ -25,6 +25,7 @@ from utils.modules.certs.crypto import (
     crypto_tls_cert_signing_request,
     create_csr_info,
     generate_key,
+    signing_hash_algorithm,
 )
 
 try:
@@ -50,9 +51,7 @@ def _generate_key(algorithm):
 
 
 def _sign(builder, key):
-    if isinstance(key, (mldsa.MLDSA44PrivateKey, mldsa.MLDSA65PrivateKey, mldsa.MLDSA87PrivateKey)):
-        return builder.sign(key, None)
-    return builder.sign(key, hashes.SHA256())
+    return builder.sign(key, signing_hash_algorithm(key))
 
 
 def _subject(common_name):

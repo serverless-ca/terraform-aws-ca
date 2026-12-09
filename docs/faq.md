@@ -39,6 +39,12 @@ deployment. Relying parties need ML-DSA support (e.g. OpenSSL 3.5+, Python `cryp
 validate the certificates, and ML-DSA key specs must be
 [available](https://docs.aws.amazon.com/kms/latest/developerguide/mldsa.html) in your AWS region.
 
+### How do I change the algorithm of an existing CA?
+The algorithm is fixed when a CA's KMS key is created, so changing `root_ca_key_spec` or `issuing_ca_key_spec` has no effect on an existing CA. There are two options:
+
+* **New stack** - deploy a second CA with the new algorithm alongside the existing one and migrate to it gradually, see [Can two serverless CA stacks be installed to a single AWS account and use the same Route53 Hosted zone?](faq.md#can-two-serverless-ca-stacks-be-installed-to-a-single-aws-account-and-use-the-same-route53-hosted-zone)
+* **Replace in place** - recreate the CA with a new private key, see [How can I create a new CA within existing infrastructure?](faq.md#how-can-i-create-a-new-ca-within-existing-infrastructure)
+
 ### Can two serverless CA stacks be installed to a single AWS account and use the same Route53 Hosted zone?
 Yes, give each stack a distinct `project` name (e.g. `serverless` and `pqc`), or a
 distinct environment name via `env` (e.g. `dev` and `prod`), so all resource names,
@@ -72,6 +78,21 @@ or [CI scripts](https://github.com/serverless-ca/terraform-aws-ca/tree/main/scri
 account with more than one stack, set the `CA_PROJECT` environment variable (e.g. `pqc`)
 to target the right deployment.
 
+### How can I create a new CA within existing infrastructure?
+To create a new Root CA or Issuing CA, without destroying the underlying infrastructure:
+
+* delete DynamoDB item for the CA you wish to delete
+* if you want the recreated CA to have a new private key, delete the relevant KMS key and apply Terraform
+* run the CA Step Function
+
+You may wish to delete all DynamoDB items, in order to remove details of certificates issued by the old CA:
+```
+pip install -r scripts/requirements.txt
+python scripts/delete_db_table_items.py
+```
+
+If you recreate the Root CA, the Issuing CA will no longer be valid so will also need to be recreated.
+
 ### How are the CA private keys protected?
 The CA private keys are generated and stored in AWS KMS, and cannot be exported.
 The AWS KMS service is [certified to FIPS 140-3 Level 3](https://aws.amazon.com/about-aws/whats-new/2023/05/aws-kms-hsm-fips-security-level-3).
@@ -79,7 +100,7 @@ The AWS KMS service is [certified to FIPS 140-3 Level 3](https://aws.amazon.com/
 ### What's the default configuration for the CA?
 The default configuration is:
 
-* `ECC_NIST_P256` for Issuing CA key, `ECC_NIST_P384` Root CA key
+* `ECC_NIST_P384` for Issuing CA key and Root CA key
 * 10 year lifetime for Issuing CA, 20 year lifetime for Root CA
 * No public CRLs
 
@@ -174,21 +195,6 @@ Changing the name or other details of a CA invalidates its digital signature, so
 
 * update Terraform variable `issuing_ca_info` or `root_ca_info` with new details
 * recreate CA as described in the FAQ [How can I create a new CA within existing infrastructure?](faq.md#how-can-i-create-a-new-ca-within-existing-infrastructure)
-
-### How can I create a new CA within existing infrastructure?
-To create a new Root CA or Issuing CA, without destroying the underlying infrastructure:
-
-* delete DynamoDB item for the CA you wish to delete
-* if you want the recreated CA to have a new private key, delete the relevant KMS key and apply Terraform
-* run the CA Step Function
-
-You may wish to delete all DynamoDB items, in order to remove details of certificates issued by the old CA:
-```
-pip install -r scripts/requirements.txt
-python scripts/delete_db_table_items.py
-```
-
-If you recreate the Root CA, the Issuing CA will no longer be valid so will also need to be recreated.
 
 ### Can the CA be used for Application Load Balancer mTLS?
 A walkthrough with configuration of certificate authentication for AWS Application Load Balancer is provided in [How-to Guides](https://serverlessca.com/how-to-guides/alb/) and [this blog post](https://medium.com/@paulschwarzenberger/aws-application-load-balancer-mtls-with-open-source-cloud-ca-277cb40d60c7).

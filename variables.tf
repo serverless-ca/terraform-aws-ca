@@ -170,7 +170,7 @@ variable "issuing_ca_info" {
 variable "issuing_ca_key_spec" {
   type        = string
   description = "Issuing CA key specification"
-  default     = "ECC_NIST_P256"
+  default     = "ECC_NIST_P384"
 
   validation {
     condition = contains([
