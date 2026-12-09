@@ -259,15 +259,30 @@ def build_x509_sans(sans):
     return x509_sans
 
 
+_EC_CURVE_HASH_CLASSES = {
+    256: hashes.SHA256,
+    384: hashes.SHA384,
+    521: hashes.SHA512,
+}
+
+
+def signing_hash_algorithm(private_key):
+    """Returns hash algorithm used to sign with a private key, matched to the curve strength
+    for elliptic curve keys. ML-DSA keys sign without a separate hash algorithm"""
+    if isinstance(private_key, _ML_DSA_PRIVATE_KEY_TYPES):
+        return None
+
+    if isinstance(private_key, ec.EllipticCurvePrivateKey):
+        return _EC_CURVE_HASH_CLASSES.get(private_key.curve.key_size, hashes.SHA256)()
+
+    return hashes.SHA256()
+
+
 def crypto_tls_cert_signing_request(private_key, csr_info):
     subject = build_subject_dn(csr_info)
     csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name(subject))
 
-    # ML-DSA keys sign without a separate hash algorithm
-    if isinstance(private_key, _ML_DSA_PRIVATE_KEY_TYPES):
-        csr = csr.sign(private_key, None)
-    else:
-        csr = csr.sign(private_key, hashes.SHA256())
+    csr = csr.sign(private_key, signing_hash_algorithm(private_key))
 
     return csr.public_bytes(serialization.Encoding.PEM)
 
@@ -295,7 +310,7 @@ def crypto_encode_private_key(key, passphrase=None):
     )
 
 
-def generate_key(algorithm="ecdsa", key_length=256):
+def generate_key(algorithm="ecdsa", key_length=384):
     """Generate key pair"""
     if algorithm == "rsa":
         return rsa.generate_private_key(

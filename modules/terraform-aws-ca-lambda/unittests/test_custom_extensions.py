@@ -167,17 +167,17 @@ def test_get_custom_extension_allowlist_defaults_to_empty(monkeypatch):
 
 
 def _build_csr(common_name="custom-ext.example.com"):
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     csr = (
         x509.CertificateSigningRequestBuilder()
         .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, common_name)]))
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
     return csr
 
 
 def _build_ca_cert():
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ec.generate_private_key(ec.SECP384R1())
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test Issuing CA")])
     cert = (
         x509.CertificateBuilder()
@@ -187,7 +187,7 @@ def _build_ca_cert():
         .serial_number(x509.random_serial_number())
         .not_valid_before(datetime.now(timezone.utc))
         .not_valid_after(datetime.now(timezone.utc) + timedelta(days=365))
-        .sign(key, hashes.SHA256())
+        .sign(key, hashes.SHA384())
     )
     return cert, key
 
@@ -201,7 +201,7 @@ def _issue_leaf(extensions):
         "Extensions": convert_extensions_to_x509(extensions),
     }
     builder = ca_build_cert(csr, ca_cert, lifetime=30, delta=timedelta(minutes=5), cert_request_info=cert_request_info)
-    return builder.sign(ca_key, hashes.SHA256())
+    return builder.sign(ca_key, hashes.SHA384())
 
 
 def test_ca_build_cert_includes_custom_extension():

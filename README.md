@@ -4,6 +4,17 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/serverless-ca/terraform-aws-ca/.github%2Fworkflows%2Fecdsa_default.yml?branch=main)](https://github.com/serverless-ca/terraform-aws-ca/actions/workflows/ecdsa_default.yml)
 [![Apache License](https://img.shields.io/badge/License-Apache%20v2-green.svg)](https://github.com/serverless-ca/terraform-aws-ca/blob/main/LICENSE.md)
 
+> [!WARNING]
+> **SECURITY ADVISORY**
+>
+> ECDSA P-256 is [no longer recommended by NSA](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), and has been [deprecated by Google Security](https://blog.google/security/keeping-https-connections-safe-in-chrome/). If you installed the Serverless CA with default settings before version 4.7.0, your Issuing CA will be ECDSA P-256, and you should [replace as soon as possible](https://serverlessca.com/faq/#how-do-i-change-the-algorithm-of-an-existing-ca).
+>
+> If you're not sure which algorithms your CAs use, check the key spec of both the Root CA and Issuing CA keys in AWS KMS - any CA with an `ECC_NIST_P256` key is affected.
+>
+> Default CA settings from v4.7.0 onwards [meet NSA guidelines](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) as of December 2026.
+
+**FEATURES**
+
 * Serverless Certificate Authority typically $50 per year
 * [Equivalent cost using AWS Private CA around $10,000 per year](https://serverlessca.com/faq/#how-did-you-work-out-the-cost-comparison-with-aws-private-ca)
 * CA private keys stored in [FIPS 140-3 level 3 certified hardware](https://aws.amazon.com/about-aws/whats-new/2023/05/aws-kms-hsm-fips-security-level-3)

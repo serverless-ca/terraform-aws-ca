@@ -4,7 +4,9 @@ It's very important to implement your certificate authority (CA) in a secure way
 
 * each CA should be in a dedicated AWS account
 * carefully select CA options for this module:
+    * only choose [recommended CA algorithms](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
     * use ECDSA algorithms rather than RSA (default)
+    * if possible use [post-quantum cryptography](https://serverlessca.com/pqc/) CA algorithms
     * don't make CRL public unless needed (default)
     * review other options from a security perspective
 * very carefully control AWS IAM principals and permissions 

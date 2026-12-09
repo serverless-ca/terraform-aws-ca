@@ -41,7 +41,7 @@ suffix) and the shared secret name - so that both CAs can be created by one `app
 * CSR flow: fully post-quantum end-entity certificates - generate an ML-DSA key pair
   and CSR with `utils/generate-csr.py` (`generate_key("ml-dsa-44")`) or OpenSSL 3.5+
 * No-CSR (GitOps `tls.json`) flow: AWS KMS `GenerateDataKeyPair` doesn't yet support
-  ML-DSA, so subject key pairs remain classical (`ECC_NIST_P256`) under the
+  ML-DSA, so subject key pairs remain classical (`ECC_NIST_P384`) under the
   post-quantum chain - chain signatures are still quantum-safe
 
 ## Compatibility

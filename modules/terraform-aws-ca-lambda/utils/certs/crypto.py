@@ -256,7 +256,7 @@ def crypto_kms_ca_cert_signing_request(common_name, kms_key_id, kms_key_spec="RS
     """CA certificate signing request created using private key in AWS KMS"""
     private_key = crypto_select_class(kms_key_spec)(kms_key_id, crypto_hash_algorithm(kms_key_spec))
 
-    return crypto_tls_ca_cert_signing_request(private_key, common_name)
+    return crypto_tls_ca_cert_signing_request(private_key, common_name, crypto_hash_class(kms_key_spec))
 
 
 def crypto_revoked_certificate(serial_number, revocation_date):
@@ -269,10 +269,15 @@ def crypto_revoked_certificate(serial_number, revocation_date):
     return revoked_certificate
 
 
-def crypto_tls_ca_cert_signing_request(private_key, common_name):
-    """CA certificate signing request created using private key"""
+def crypto_tls_ca_cert_signing_request(private_key, common_name, algorithm=None):
+    """CA certificate signing request created using private key.
+    The hash algorithm must match the one the private key signs with, e.g. SHA384 for
+    ECC_NIST_P384, otherwise the CSR declares a different algorithm to its signature"""
     # ML-DSA keys sign without a separate hash algorithm
-    algorithm = None if isinstance(private_key, _ML_DSA_PRIVATE_KEY_TYPES) else hashes.SHA256()
+    if isinstance(private_key, _ML_DSA_PRIVATE_KEY_TYPES):
+        algorithm = None
+    elif algorithm is None:
+        algorithm = hashes.SHA384()
 
     csr = (
         x509.CertificateSigningRequestBuilder()

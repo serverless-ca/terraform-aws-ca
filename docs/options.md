@@ -30,7 +30,13 @@ Before use, check relying parties support ML-DSA certificates, and
 [ML-DSA key spec availability](https://docs.aws.amazon.com/kms/latest/developerguide/mldsa.html)
 in the target AWS region.
 
-*Default setting: `ECC_NIST_P384` (Root CA), `ECC_NIST_P256` (Issuing CA)*
+The key spec is set when the CA KMS key is created. Changing `root_ca_key_spec` or
+`issuing_ca_key_spec`, or upgrading to a module version with a different default, doesn't
+replace the KMS key of an existing CA, which continues to use its original algorithm. To change
+the algorithm of an existing CA, recreate it with a new private key as described in the FAQ
+[How can I create a new CA within existing infrastructure?](faq.md#how-can-i-create-a-new-ca-within-existing-infrastructure)
+
+*Default setting: `ECC_NIST_P384` (Root CA and Issuing CA)*
 
 ## CloudWatch log subscription filters
 
