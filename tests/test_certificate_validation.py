@@ -12,8 +12,8 @@ from datetime import datetime, timedelta, timezone
 
 from cryptography import x509
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, mldsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 import utils.modules.certs.crypto as certs_crypto
@@ -355,6 +355,45 @@ def test_unreachable_crl_hard_fails(monkeypatch):
 
     with pytest.raises(InvalidCertificateError, match="Unable to retrieve CRL"):
         certificate_validated(bundle_pem, trust_roots)
+
+
+@pytest.mark.parametrize(
+    "key_length,expected_curve,expected_hash_class",
+    [
+        (256, ec.SECP256R1, hashes.SHA256),
+        (384, ec.SECP384R1, hashes.SHA384),
+        (521, ec.SECP521R1, hashes.SHA512),
+    ],
+)
+def test_ecdsa_certificate_signing_request_hash_matches_curve(key_length, expected_curve, expected_hash_class):
+    private_key = generate_key("ecdsa", key_length)
+    csr_info = create_csr_info("ecdsa-test.example.com")
+
+    csr_pem = crypto_tls_cert_signing_request(private_key, csr_info)
+    csr = x509.load_pem_x509_csr(csr_pem)
+
+    assert_that(csr.public_key().curve).is_instance_of(expected_curve)
+    assert_that(csr.signature_hash_algorithm).is_instance_of(expected_hash_class)
+    assert_that(csr.is_signature_valid).is_true()
+
+
+def test_default_key_is_ecdsa_p384_signed_with_sha384():
+    private_key = generate_key()
+
+    csr = x509.load_pem_x509_csr(crypto_tls_cert_signing_request(private_key, create_csr_info("default.example.com")))
+
+    assert_that(private_key.curve).is_instance_of(ec.SECP384R1)
+    assert_that(csr.signature_hash_algorithm).is_instance_of(hashes.SHA384)
+    assert_that(csr.is_signature_valid).is_true()
+
+
+def test_rsa_certificate_signing_request_signed_with_sha256():
+    private_key = generate_key("rsa", 2048)
+
+    csr = x509.load_pem_x509_csr(crypto_tls_cert_signing_request(private_key, create_csr_info("rsa-test.example.com")))
+
+    assert_that(csr.signature_hash_algorithm).is_instance_of(hashes.SHA256)
+    assert_that(csr.is_signature_valid).is_true()
 
 
 @requires_ml_dsa

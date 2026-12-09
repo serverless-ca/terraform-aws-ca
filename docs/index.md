@@ -12,7 +12,7 @@ description: Serverless CA in AWS with FIPS 140-3 level 3 CA key storage and cos
 
     ECDSA P-256 is [no longer recommended by NSA](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF), and has been [deprecated by Google Security](https://blog.google/security/keeping-https-connections-safe-in-chrome/). If you installed the Serverless CA with default settings before version 4.7.0, your Issuing CA will be ECDSA P-256, and you should [replace as soon as possible](./faq.md#how-do-i-change-the-algorithm-of-an-existing-ca).
 
-    If you configured different algorithms from the default settings, your CA should not be affected.
+    If you configured different algorithms from the default settings, check your Root and Issuing CA key specifications, as you could still be affected.
 
     Default CA settings from v4.7.0 onwards [meet NSA guidelines](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) as of December 2026.
 
