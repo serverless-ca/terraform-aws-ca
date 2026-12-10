@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "**/*.tf"
+      - "**/*.tftest.hcl"
+      - "tests/fixtures/**"
       - ".github/workflows/terraform.yml"
 
 permissions:
