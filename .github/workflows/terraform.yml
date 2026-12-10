@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "**/*.tf"
+      - "**/*.tftest.hcl"
+      - "tests/fixtures/**"
       - ".github/workflows/terraform.yml"
 
 permissions:
@@ -29,6 +31,11 @@ jobs:
 
       - name: Terraform format
         run: terraform fmt -check -recursive
+
+      - name: Terraform test
+        run: |
+          terraform init -get -backend=false
+          terraform test
 
       - name: Terraform init
         working-directory: ./examples/default

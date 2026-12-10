@@ -1,4 +1,8 @@
 locals {
+  # directory containing certificate info JSON files and csrs subdirectory, which can be
+  # overridden so that CAs deployed from the same Terraform configuration use separate directories
+  cert_info_path = var.cert_info_path == "" ? "${path.cwd}/certs/${var.env}" : trimsuffix(var.cert_info_path, "/")
+
   runtime = coalesce(var.runtime, format("python%s", regex("^\\d+\\.\\d+", file("${path.module}/python-version"))))
 
   # external bucket for CRL / CA certificate publication: either created by this

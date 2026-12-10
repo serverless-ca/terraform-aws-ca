@@ -51,6 +51,12 @@ variable "cert_info_files" {
   default     = [] # To enable certificate revocation change to ["tls", "revoked", "revoked-root-ca"] 
 }
 
+variable "cert_info_path" {
+  type        = string
+  description = "Path to directory containing the certificate info JSON files and csrs subdirectory. Defaults to the environment subdirectory of certs within the Terraform working directory, e.g. certs/dev. Set to a separate directory for each CA when more than one CA is deployed from the same Terraform configuration"
+  default     = ""
+}
+
 variable "csr_files" {
   type        = list(string)
   description = "List of CSR file names to be uploaded to internal S3 bucket for processing"
