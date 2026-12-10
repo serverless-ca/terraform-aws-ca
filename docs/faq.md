@@ -68,6 +68,12 @@ reuse resources owned by the first, instead of creating their own:
   regional, so both stacks must use the same region, or the secret needs a replica in the
   second stack's region. See [Slack](slack.md).
 
+Stacks deployed from the same Terraform configuration and environment read their GitOps
+files from the same `certs/{ENVIRONMENT_NAME}` directory by default. To give each CA its own
+`tls.json`, revocation lists and CSRs, set `cert_info_path` on each stack to a separate
+directory, e.g. `"${path.module}/certs/pqc/dev"`, and use the same directory for `csr_files`,
+e.g. `tolist(fileset("${path.module}/certs/pqc/dev/csrs", "*.csr"))`.
+
 Each stack still creates its own KMS keys, DynamoDB table, internal S3 bucket, Lambda
 functions and step function, as these are specific to the CA hierarchy. An example is the
 [ml-dsa post-quantum CA](https://github.com/serverless-ca/terraform-aws-ca/tree/main/examples/ml-dsa),

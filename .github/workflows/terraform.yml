@@ -30,6 +30,11 @@ jobs:
       - name: Terraform format
         run: terraform fmt -check -recursive
 
+      - name: Terraform test
+        run: |
+          terraform init -get -backend=false
+          terraform test
+
       - name: Terraform init
         working-directory: ./examples/default
         run: terraform init -get -backend=false

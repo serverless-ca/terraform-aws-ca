@@ -93,8 +93,8 @@ resource "aws_s3_object" "cert_info" {
   bucket                 = module.internal_s3.s3_bucket_name
   acl                    = "private"
   content_type           = "application/json"
-  source                 = "${path.cwd}/certs/${var.env}/${each.key}.json"
-  source_hash            = filemd5("${path.cwd}/certs/${var.env}/${each.key}.json")
+  source                 = "${local.cert_info_path}/${each.key}.json"
+  source_hash            = filemd5("${local.cert_info_path}/${each.key}.json")
   kms_key_id             = var.sse_algorithm == "" ? module.kms_tls_keygen.kms_alias_target_key_arn : null
   server_side_encryption = var.sse_algorithm == "" ? null : var.sse_algorithm
 }
@@ -107,8 +107,8 @@ resource "aws_s3_object" "csrs" {
   bucket                 = module.internal_s3.s3_bucket_name
   acl                    = "private"
   content_type           = "text/plain"
-  source                 = "${path.cwd}/certs/${var.env}/csrs/${each.key}"
-  source_hash            = filemd5("${path.cwd}/certs/${var.env}/csrs/${each.key}")
+  source                 = "${local.cert_info_path}/csrs/${each.key}"
+  source_hash            = filemd5("${local.cert_info_path}/csrs/${each.key}")
   kms_key_id             = var.sse_algorithm == "" ? module.kms_tls_keygen.kms_alias_target_key_arn : null
   server_side_encryption = var.sse_algorithm == "" ? null : var.sse_algorithm
 }
