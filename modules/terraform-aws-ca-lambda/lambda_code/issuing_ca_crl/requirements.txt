@@ -1,2 +1,2 @@
-cryptography==50.0.2
+cryptography==51.0.1
 validators==0.36.0
