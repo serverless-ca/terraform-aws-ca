@@ -1,2 +1,2 @@
-boto3==1.44.19
-slack-sdk==3.49.0
+boto3==1.44.23
+slack-sdk==3.51.0
