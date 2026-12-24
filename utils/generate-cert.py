@@ -2,6 +2,7 @@
 
 import json
 import base64
+import hashlib
 import os
 import re
 import sys
@@ -186,14 +187,28 @@ def invoke_lambda(session, request_payload_bytes, env_name):
     return json.load(response_payload)
 
 
+def certificate_directory_name(common_name):
+    """
+    Directory name for a common name, unique so certificates for different names are never written
+    to the same directory
+    """
+
+    clean_common_name = re.sub(r"[^A-Za-z0-9._-]", "_", common_name).strip(".")
+
+    # different common names can be the same once cleaned, e.g. "Alice Smith" and "Alice_Smith"
+    if clean_common_name != common_name:
+        suffix = hashlib.sha256(common_name.encode("utf-8")).hexdigest()[:8]
+        clean_common_name = f"{clean_common_name}-{suffix}"
+
+    return clean_common_name
+
+
 def write_certificate_files(cert_data, key_data, common_name, base_path, is_server):
     """
     Write certificate and private key to files
     """
 
-    # full common name, so that certificates for different names are not written to the same directory
-    clean_common_name = re.sub(r"[^A-Za-z0-9._-]", "_", common_name).strip(".")
-    certificate_dir = f"{base_path}/{clean_common_name}"
+    certificate_dir = f"{base_path}/{certificate_directory_name(common_name)}"
     os.makedirs(certificate_dir, exist_ok=True)
 
     role = "server" if is_server else "client"

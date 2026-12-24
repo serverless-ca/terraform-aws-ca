@@ -34,6 +34,22 @@ def load_variables_from_file(file_path):
         return json.load(f)
 
 
+def dns_sans(sans):
+    """
+    Return Subject Alternative Names as a list of DNS names, accepting a single name as a string
+    """
+    if not sans:
+        return None
+
+    if isinstance(sans, str):
+        return [sans]
+
+    if isinstance(sans, list) and all(isinstance(san, str) for san in sans):
+        return sans
+
+    raise SystemExit("Error: sans must be a DNS name or a list of DNS names")
+
+
 def parse_arguments():
     """
     Parse command-line arguments.
@@ -97,7 +113,7 @@ def main():
         variables["common_name"] = args.commonname
 
     common_name = variables["common_name"]
-    sans = args.sans or variables.get("sans")
+    sans = dns_sans(args.sans or variables.get("sans"))
 
     if not os.path.exists(args.destination):
         print(f"Creating directory {args.destination}")

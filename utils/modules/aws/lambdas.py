@@ -97,7 +97,8 @@ def get_lambda_name(lambda_purpose, env_name=None, session=None):
 
     if not lambdas:
         project_text = f" for CA project {ca_project()}" if ca_project() else ""
-        raise ValueError(f"No Lambda function found for {lambda_purpose}{project_text}")
+        # IndexError as callers use it to detect an optional Lambda function which isn't deployed
+        raise IndexError(f"No Lambda function found for {lambda_purpose}{project_text}")
 
     return lambdas[0]["FunctionName"]
 
