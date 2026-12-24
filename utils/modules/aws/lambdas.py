@@ -87,13 +87,18 @@ def get_lambda_name(lambda_purpose, env_name=None, session=None):
     else:
         lambda_client = session.client("lambda")
 
-    lambdas = lambda_client.list_functions()["Functions"]
+    lambdas = [la for page in lambda_client.get_paginator("list_functions").paginate() for la in page["Functions"]]
     if ca_project():
         lambdas = [la for la in lambdas if la["FunctionName"].startswith(f"{ca_project()}-")]
     if env_name is None:
         lambdas = [la for la in lambdas if lambda_purpose in la["FunctionName"]]
     else:
         lambdas = [la for la in lambdas if la["FunctionName"].endswith(f"{lambda_purpose}-{env_name}")]
+
+    if not lambdas:
+        project_text = f" for CA project {ca_project()}" if ca_project() else ""
+        # IndexError as callers use it to detect an optional Lambda function which isn't deployed
+        raise IndexError(f"No Lambda function found for {lambda_purpose}{project_text}")
 
     return lambdas[0]["FunctionName"]
 

@@ -41,11 +41,11 @@ def list_s3_object_keys(bucket_name, session=None):
     else:
         s3_client = session.client("s3")
 
-    response = s3_client.list_objects_v2(Bucket=bucket_name)
+    paginator = s3_client.get_paginator("list_objects_v2")
 
-    s3_objects = response["Contents"]
-
-    return [s3_object["Key"] for s3_object in s3_objects]
+    return [
+        s3_object["Key"] for page in paginator.paginate(Bucket=bucket_name) for s3_object in page.get("Contents", [])
+    ]
 
 
 def get_s3_object(bucket_name, key, session=None):

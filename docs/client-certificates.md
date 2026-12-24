@@ -159,6 +159,24 @@ If you followed the [Getting Started](getting-started.md) guide, you'll already 
 python utils/generate-csr.py --server
 ```
 * The CSR and key files will be written to the `certs` subdirectory of your home directory
+* By default an ECDSA P-384 key is created, with common name `server.example.com`, or `Cloud Engineer` without `--server`
+* To choose the common name, Subject Alternative Names, key algorithm and file names, use the options below, e.g.
+```
+python utils/generate-csr.py --server --commonname server.example.com --sans server.example.com server2.example.com --keyalgo RSA_2048 --name server-example-com
+```
+
+| Option          | Description                                                                                                         |
+|-----------------|---------------------------------------------------------------------------------------------------------------------|
+| `--server`      | Server certificate request, default is client                                                                       |
+| `--commonname`  | Common name, overrides the variables file and defaults                                                              |
+| `--sans`        | DNS Subject Alternative Names separated by spaces, overrides `sans` in the variables file                           |
+| `--keyalgo`     | `RSA_2048`, `RSA_3072`, `RSA_4096`, `ECC_NIST_P256`, `ECC_NIST_P384` (default), `ECC_NIST_P521`, `ml-dsa-44`, `ml-dsa-65` or `ml-dsa-87` |
+| `--name`        | Output file name without extension, files are written as `<name>.csr` and `<name>-key.pem`                          |
+| `--varfile`     | Path to JSON file with CSR variables, e.g. `utils/variables/server.json`                                            |
+| `--destination` | Directory for output files, default is the `certs` subdirectory of your home directory                              |
+
+* The private key is written unencrypted, readable only by the file owner on Linux and macOS
+* The CA takes Subject Alternative Names from `sans` in the certificate request JSON, e.g. `tls.json`, not from the CSR, so set them there too
 * Add CSR file `server-cert-request.csr` to `certs/dev/csrs`
 * add JSON to `certs/dev/tls.json` to specify certificate details, e.g.
 ```json

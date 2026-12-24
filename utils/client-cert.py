@@ -11,6 +11,7 @@ from modules.certs.crypto import (
     crypto_encode_private_key,
     crypto_tls_cert_signing_request,
     generate_key,
+    write_private_file,
 )
 from modules.certs.kms import kms_generate_key_pair
 from modules.aws.kms import get_kms_details
@@ -159,9 +160,8 @@ def main():  # pylint:disable=too-many-locals,too-many-statements
 
     # Write certificate and private key to files
     if output_path_cert_key:
-        with open(output_path_cert_key, "w", encoding="utf-8") as f:
-            f.write(key_data.decode("utf-8"))
-            print(f"Private key written to {output_path_cert_key}")
+        write_private_file(output_path_cert_key, key_data)
+        print(f"Private key written to {output_path_cert_key}")
 
     if output_path_cert_pem:
         with open(output_path_cert_pem, "w", encoding="utf-8") as f:
@@ -174,12 +174,8 @@ def main():  # pylint:disable=too-many-locals,too-many-statements
             print(f"Certificate written to {output_path_cert_crt}")
 
     if output_path_cert_combined:
-        with open(output_path_cert_combined, "w", encoding="utf-8") as f:
-            f.write(key_data.decode("utf-8"))
-            f.write(cert_data.decode("utf-8"))
-            print(
-                f"Combined issuing and root certificate bundle and private key written to {output_path_cert_combined}"
-            )
+        write_private_file(output_path_cert_combined, key_data + cert_data)
+        print(f"Combined issuing and root certificate bundle and private key written to {output_path_cert_combined}")
 
 
 if __name__ == "__main__":

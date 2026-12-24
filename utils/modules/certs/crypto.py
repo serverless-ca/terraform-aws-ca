@@ -1,3 +1,4 @@
+import os
 import urllib.request
 from datetime import datetime, timezone
 
@@ -134,7 +135,7 @@ def _validate_revocation(chain):
             try:
                 crl = _fetch_crl(url)
                 break
-            except (OSError, ValueError) as e:
+            except (InvalidCertificateError, OSError, ValueError) as e:
                 errors.append(f"{url}: {e}")
         if crl is None:
             raise InvalidCertificateError(f"Unable to retrieve CRL for certificate {subject}: {'; '.join(errors)}")
@@ -163,9 +164,17 @@ def certificate_validated(pem_cert, trust_roots, purposes=None, check_crl=True):
 
     certs = x509.load_pem_x509_certificates(pem_cert.encode(encoding="utf-8"))
     leaf = certs[0]
-    intermediates = certs[1:]
 
-    store = Store([x509.load_der_x509_certificate(der) for der in trust_roots])
+    # only self-signed certificates are trust anchors, any other CA certificate supplied is an
+    # intermediate, so the chain is always built to the root and the Issuing CA is checked for revocation
+    trusted_certs = [x509.load_der_x509_certificate(der) for der in trust_roots]
+    root_certs = [c for c in trusted_certs if c.subject == c.issuer]
+    if not root_certs:
+        raise InvalidCertificateError("No self-signed Root CA certificate provided as trust root")
+
+    intermediates = certs[1:] + [c for c in trusted_certs if c.subject != c.issuer]
+
+    store = Store(root_certs)
 
     # a client verifier is used for chain building with both client and server certificates, as unlike
     # a server verifier it doesn't require a Subject Alternative Name matching an expected hostname.
@@ -278,9 +287,12 @@ def signing_hash_algorithm(private_key):
     return hashes.SHA256()
 
 
-def crypto_tls_cert_signing_request(private_key, csr_info):
+def crypto_tls_cert_signing_request(private_key, csr_info, sans=None):
     subject = build_subject_dn(csr_info)
     csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name(subject))
+
+    if sans:
+        csr = csr.add_extension(x509.SubjectAlternativeName([x509.DNSName(san) for san in sans]), critical=False)
 
     csr = csr.sign(private_key, signing_hash_algorithm(private_key))
 
@@ -339,13 +351,22 @@ def generate_key(algorithm="ecdsa", key_length=384):
     raise ValueError(f"Unsupported algorithm: {algorithm}")
 
 
+def write_private_file(filepath, data: bytes):
+    """Write private key material to a file readable and writable by its owner only"""
+    file_descriptor = os.open(filepath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    # the mode passed to os.open only applies to a new file
+    os.chmod(filepath, 0o600)
+    with os.fdopen(file_descriptor, "wb") as f:
+        f.write(data)
+
+
 def write_key_to_disk(key, filepath):
     """Write private key to disk"""
-    with open(filepath, "wb") as f:
-        f.write(
-            key.private_bytes(
-                encoding=serialization.Encoding.PEM,
-                format=_private_key_format(key),
-                encryption_algorithm=serialization.NoEncryption(),
-            )
-        )
+    write_private_file(
+        filepath,
+        key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=_private_key_format(key),
+            encryption_algorithm=serialization.NoEncryption(),
+        ),
+    )

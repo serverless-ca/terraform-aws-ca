@@ -11,12 +11,17 @@ def get_ca_step_function_details():
 
     stepfunctions_client = client("stepfunctions")
 
-    step_functions = stepfunctions_client.list_state_machines()["stateMachines"]
+    paginator = stepfunctions_client.get_paginator("list_state_machines")
+    step_functions = [s for page in paginator.paginate() for s in page["stateMachines"]]
     # optional CA_PROJECT filter to target one of several CA deployments in the same account
     project = environ.get("CA_PROJECT")
     if project:
         step_functions = [s for s in step_functions if s["name"].startswith(f"{project}-")]
     step_function = [s for s in step_functions if "-ca-" in s["name"]]
+
+    if not step_function:
+        project_text = f" for CA project {project}" if project else ""
+        raise SystemExit(f"CA Step Function not found{project_text}")
 
     return step_function[0]["stateMachineArn"], step_function[0]["name"]
 
@@ -54,9 +59,9 @@ if __name__ == "__main__":
     execution_details = monitor_step_function_execution(execution_arn)
 
     exec_status = execution_details["status"]
-    if exec_status == "SUCCEEDED":
-        print(f"Step Function {step_function_name} completed successfully")
-
-    if exec_status == "FAILED":
+    # any terminal status other than SUCCEEDED means the CA did not complete, e.g. FAILED, TIMED_OUT, ABORTED
+    if exec_status != "SUCCEEDED":
         print(f"Step Function Output: {execution_details}")
-        raise SystemExit(f"Step Function {step_function_name} failed")
+        raise SystemExit(f"Step Function {step_function_name} ended with status {exec_status}")
+
+    print(f"Step Function {step_function_name} completed successfully")
