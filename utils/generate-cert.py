@@ -3,11 +3,17 @@
 import json
 import base64
 import os
+import re
 import sys
 import argparse
 import boto3
 from cryptography.hazmat.primitives.serialization import load_der_private_key
-from modules.certs.crypto import create_csr_info, crypto_encode_private_key, crypto_tls_cert_signing_request
+from modules.certs.crypto import (
+    create_csr_info,
+    crypto_encode_private_key,
+    crypto_tls_cert_signing_request,
+    write_private_file,
+)
 from modules.certs.kms import kms_generate_key_pair, kms_get_kms_key_id
 from modules.aws.lambdas import get_lambda_client, get_lambda_name, select_ca_project
 
@@ -15,7 +21,6 @@ from modules.aws.lambdas import get_lambda_client, get_lambda_name, select_ca_pr
 homedir = os.path.expanduser("~")
 dir_path = os.path.dirname(os.path.realpath(__file__))
 default_vardir = f"{dir_path}/variables"
-default_varfile = "client.json"
 default_base_path = f"{homedir}/ca/certificates"
 default_key_pair_spec = "ECC_NIST_P384"
 
@@ -62,7 +67,9 @@ def parse_arguments():
     parser.add_argument("--server", action="store_true", help="The role for which the certificate is being generated")
     parser.add_argument("--profile", default="default", help="AWS profile described in .aws/config file")
     parser.add_argument("--vardir", default=default_vardir, help="Directory with JSON files with variables")
-    parser.add_argument("--varfile", default=default_varfile, help="JSON variables file")
+    parser.add_argument(
+        "--varfile", default=None, help="JSON variables file, default is server.json with --server, or client.json"
+    )
     parser.add_argument("--keyalgo", default=default_key_pair_spec, help="Key algorithm")
     parser.add_argument("--destination", default=default_base_path, help="Destination directory for generated keys")
     parser.add_argument("--keygenalias", default=None, help="Alias for KMS key")
@@ -184,7 +191,8 @@ def write_certificate_files(cert_data, key_data, common_name, base_path, is_serv
     Write certificate and private key to files
     """
 
-    clean_common_name = common_name.split(".")[0]
+    # full common name, so that certificates for different names are not written to the same directory
+    clean_common_name = re.sub(r"[^A-Za-z0-9._-]", "_", common_name).strip(".")
     certificate_dir = f"{base_path}/{clean_common_name}"
     os.makedirs(certificate_dir, exist_ok=True)
 
@@ -196,9 +204,8 @@ def write_certificate_files(cert_data, key_data, common_name, base_path, is_serv
     output_path_cert_pem = f"{certificate_dir}/ca.pem"  # cert + issuing CA + root CA PEM bundle
 
     # Write certificate and private key to files
-    with open(output_path_cert_key, "w", encoding="utf-8") as f:
-        f.write(key_data.decode("utf-8"))
-        print(f"Private key written to {output_path_cert_key}")
+    write_private_file(output_path_cert_key, key_data)
+    print(f"Private key written to {output_path_cert_key}")
 
     with open(output_path_cert_pem, "w", encoding="utf-8") as f:
         f.write(cert_data.decode("utf-8"))
@@ -217,7 +224,8 @@ def main():  # pylint:disable=too-many-locals
 
     args = parse_arguments()
 
-    varfile = f"{args['vardir']}/{args['varfile']}"
+    varfile_name = args["varfile"] or ("server.json" if args["server"] else "client.json")
+    varfile = f"{args['vardir']}/{varfile_name}"
     is_server = args["server"]
 
     if is_server:

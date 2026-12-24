@@ -8,7 +8,22 @@ from modules.certs.crypto import (
     crypto_tls_cert_signing_request,
     generate_key,
     write_key_to_disk,
+    write_private_file,
 )
+
+# key algorithm names as used by AWS KMS, ML-DSA names as used by client-cert.py
+key_algorithms = {
+    "RSA_2048": ("rsa", 2048),
+    "RSA_3072": ("rsa", 3072),
+    "RSA_4096": ("rsa", 4096),
+    "ECC_NIST_P256": ("ecdsa", 256),
+    "ECC_NIST_P384": ("ecdsa", 384),
+    "ECC_NIST_P521": ("ecdsa", 521),
+    "ml-dsa-44": ("ml-dsa-44", None),
+    "ml-dsa-65": ("ml-dsa-65", None),
+    "ml-dsa-87": ("ml-dsa-87", None),
+}
+default_key_algorithm = "ECC_NIST_P384"
 
 
 def load_variables_from_file(file_path):
@@ -31,6 +46,24 @@ def parse_arguments():
         type=str,
         default=os.path.expanduser("~") + "/certs",
         help="Path to destination directory for output files (default: ~/.certs)",
+    )
+    parser.add_argument("--commonname", type=str, help="Common name, overrides the variables file and defaults")
+    parser.add_argument(
+        "--sans",
+        nargs="+",
+        help="DNS Subject Alternative Names, separated by spaces, overrides sans in the variables file",
+    )
+    parser.add_argument(
+        "--keyalgo",
+        default=default_key_algorithm,
+        choices=list(key_algorithms),
+        help=f"Key algorithm (default: {default_key_algorithm})",
+    )
+    parser.add_argument(
+        "--name",
+        type=str,
+        help="Output file name without extension, written as <name>.csr and <name>-key.pem "
+        "(default: server-cert-request or client-cert-request)",
     )
     return parser.parse_args()
 
@@ -57,37 +90,43 @@ def main():
             "organizational_unit": "Security Operations",
         }
 
-    if args.server:
+    if args.server and not args.varfile:
         variables["common_name"] = "server.example.com"
 
+    if args.commonname:
+        variables["common_name"] = args.commonname
+
     common_name = variables["common_name"]
-    country = variables["country"]
-    locality = variables["locality"]
-    state = variables["state"]
-    organization = variables["organization"]
-    organizational_unit = variables["organizational_unit"]
+    sans = args.sans or variables.get("sans")
 
     if not os.path.exists(args.destination):
         print(f"Creating directory {args.destination}")
         os.makedirs(args.destination)
 
-    if args.server:
-        output_path_cert_key = f"{args.destination}/server-cert-request-key.pem"
-        output_path_csr = f"{args.destination}/server-cert-request.csr"
-    else:
-        output_path_cert_key = f"{args.destination}/client-cert-request-key.pem"
-        output_path_csr = f"{args.destination}/client-cert-request.csr"
+    output_name = args.name or ("server-cert-request" if args.server else "client-cert-request")
+    output_path_cert_key = f"{args.destination}/{output_name}-key.pem"
+    output_path_csr = f"{args.destination}/{output_name}.csr"
 
     # create private key
-    private_key = generate_key()
+    algorithm, key_length = key_algorithms[args.keyalgo]
+    private_key = generate_key(algorithm, key_length)
     write_key_to_disk(private_key, output_path_cert_key)
 
     # create CSR
-    csr_info = create_csr_info(common_name, country, locality, organization, organizational_unit, state)
-    csr_pem = crypto_tls_cert_signing_request(private_key, csr_info)
+    csr_info = create_csr_info(
+        common_name,
+        variables["country"],
+        variables["locality"],
+        variables["organization"],
+        variables["organizational_unit"],
+        variables["state"],
+    )
+    csr_pem = crypto_tls_cert_signing_request(private_key, csr_info, sans)
 
     # write CSR to file
     print(f"Certificate requested for {common_name}")
+    if sans:
+        print(f"Subject Alternative Names: {', '.join(sans)}")
 
     if output_path_csr:
         with open(output_path_csr, "w", encoding="utf-8") as f:
@@ -97,9 +136,8 @@ def main():
     # write private key to file
     key_data = crypto_encode_private_key(private_key)
     if output_path_cert_key:
-        with open(output_path_cert_key, "w", encoding="utf-8") as f:
-            f.write(key_data.decode("utf-8"))
-            print(f"Private key written to {output_path_cert_key}")
+        write_private_file(output_path_cert_key, key_data)
+        print(f"Private key written to {output_path_cert_key}")
 
 
 if __name__ == "__main__":

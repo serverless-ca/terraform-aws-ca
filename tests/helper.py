@@ -133,7 +133,7 @@ def helper_ca_chain_pem_from_response(response):
     issuing_ca_certificate_b64 = response["Base64IssuingCaCertificate"]
     issuing_ca_certificate = base64.b64decode(issuing_ca_certificate_b64).decode("utf-8")
 
-    root_ca_certificate_b64 = response["Base64IssuingCaCertificate"]
+    root_ca_certificate_b64 = response["Base64RootCaCertificate"]
     root_ca_certificate = base64.b64decode(root_ca_certificate_b64).decode("utf-8")
 
     ca_chain_b64 = response["Base64CaChain"]
