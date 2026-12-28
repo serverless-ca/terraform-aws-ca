@@ -1,6 +1,6 @@
 bandit==1.9.4
 black==26.12.0
-boto3==1.44.23
+boto3==1.45.5
 cryptography==51.0.1
 dataclasses-json==0.6.7
 prospector==1.21.0
